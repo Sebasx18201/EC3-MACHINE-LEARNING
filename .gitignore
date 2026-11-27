@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.streamlit/secrets.toml
+
+.pytest_cache/
+*.tmp
+*.log
+DadosV3.csv
+/evaluacion_interna_chatbot.html

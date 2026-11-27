@@ -1,10 +1,10 @@
 # ActiveFit
 
-Aplicación de Machine Learning del proyecto ActiveFit. Incluye el inicio, el chatbot de Preguntas frecuentes y una página de Predicción pendiente de integrar.
+Aplicación de Machine Learning del proyecto ActiveFit. Incluye el inicio, el chatbot de Preguntas frecuentes y la predicción de riesgo de abandono.
 
 ## Ejecutar en VS Code
 
-Abre esta carpeta en VS Code con Python 3 instalado y ejecuta estos comandos en la terminal PowerShell integrada.
+Abre esta carpeta en VS Code con Python 3.12 o posterior instalado y ejecuta estos comandos en la terminal PowerShell integrada.
 
 ~~~powershell
 python -m venv .venv
@@ -31,35 +31,58 @@ La comprobación de cobertura se configura en `app_pages/faq_cobertura.py`. Exam
 - `requirements.txt` declara las dependencias de la aplicación.
 - `.gitignore` excluye el entorno virtual, los secretos locales, los archivos temporales, el dataset y el informe interno de pruebas.
 
-`DadosV3.csv` se conserva en su ubicación original. Para analizarlo con pandas, usa `sep=";"`. Su columna objetivo es `Dropout`. Las entradas del modelo ganador están pendientes de confirmación.
+
+## Predicción de abandono
+
+La página carga el pipeline de `models/modelo_final.joblib` y el umbral de `models/config_modelo.json`. Ambos archivos deben acompañar a la app. El pipeline recibe las columnas en este orden.
+
+| Columna | Tipo en el CSV | Dato |
+| --- | --- | --- |
+| `Age` | Entero | Edad en años |
+| `EnrollmentDuration` | Entero | Duración de la inscripción en meses |
+| `LifetimeValue` | Decimal | Importe total pagado durante la inscripción, en euros |
+| `AverageFrequency` | Decimal | Frecuencia media de visitas por semana |
+| `RealNumberOfVisits` | Entero | Visitas reales en los últimos dos meses de la inscripción |
+| `NumberOfActivities` | Entero | Número de actividades |
+| `NumberOfRenewals` | Entero | Número de renovaciones |
+| `Gender` | Texto | `Female` o `Male` |
+
+`Dropout=1` corresponde a abandono y `Dropout=0` a permanencia. La alerta se activa cuando la probabilidad de la clase 1 es mayor o igual al umbral de `0.66`. La página muestra solo el resultado de la alerta.
+
+`entrenar_modelo_final.py` contiene la segunda celda de `Machin_F2_5.ipynb`. Para reproducir la exportación, ejecuta desde `models/` el comando siguiente con la ruta local del CSV. El script escribe ambos artefactos en el directorio desde el que se ejecuta.
+
+~~~powershell
+..\.venv\Scripts\python.exe ..\entrenar_modelo_final.py 'C:\Users\SEBAS\Downloads\DadosV3.csv'
+~~~
+
+El script lee el CSV con `sep=";"`. El CSV queda fuera de Git y la app funciona con los dos artefactos exportados. [Descripción original del dataset](https://doi.org/10.1016/j.dib.2021.107054)
 
 ## Integraciones pendientes
 
-- **Predicción.** Recibir el `.joblib` ganador, el esquema exacto de entradas con su orden y validaciones, el preprocesamiento original y las versiones de las dependencias. Confirmar el significado de la salida y, si corresponde, el umbral validado por el equipo. Documentar quién recibe la predicción y para qué decisión la usa antes de crear el formulario.
 - **Supabase.** Definir qué información se guardará, para qué se usará y qué roles podrán acceder a ella. Mantener activas las políticas de seguridad y comenzar a guardar información solo después de acordar los datos y las reglas de acceso.
 - **Credenciales.** Cuando se habiliten las integraciones, leer las claves desde `st.secrets` o variables de entorno. Mantener las credenciales fuera de Git.
 
-Cuando se integren el modelo y los servicios externos, `models/` puede alojar el artefacto entregado por el equipo e `integrations/` el código de conexión.
+Cuando se integren los servicios externos, `integrations/` puede alojar el código de conexión.
 
 
 ## Publicación y mediciones F6B
 
 ### Publicar una sola app
 
-1. Incorpora la versión que quieres publicar a la rama de despliegue del [repositorio EC3-MACHINE-LEARNING](https://github.com/Sebasx18201/EC3-MACHINE-LEARNING). La versión actual funciona con `requirements.txt` y `data/faq.csv`, junto con el código de la app. Permite utilizar el chatbot y visitar la página de Predicción mientras se espera el modelo del equipo.
+1. Incorpora la versión que quieres publicar a la rama de despliegue del [repositorio EC3-MACHINE-LEARNING](https://github.com/Sebasx18201/EC3-MACHINE-LEARNING). Incluye `requirements.txt`, `data/faq.csv`, `models/modelo_final.joblib` y `models/config_modelo.json` junto con el código de la app.
 2. En [Streamlit Community Cloud](https://share.streamlit.io/), conecta GitHub y crea una sola app. Selecciona el repositorio `Sebasx18201/EC3-MACHINE-LEARNING`, la rama que contiene la versión a desplegar y `streamlit_app.py` como archivo de entrada. Ese archivo reúne Inicio, Predicción y Preguntas frecuentes en la misma app. [Guía de despliegue](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
-3. Verifica que las tres páginas abran y prueba una respuesta aprobada y una derivación del chatbot. Registra la URL publicada y el commit desplegado. Una vez integrados el modelo y Supabase, verifica una predicción y configura las credenciales que correspondan en **Secrets** de Community Cloud. [Guía de secretos](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+3. Verifica que las tres páginas abran y prueba una predicción, una respuesta aprobada y una derivación del chatbot. Registra la URL publicada y el commit desplegado. Cuando se integre Supabase, configura las credenciales que correspondan en **Secrets** de Community Cloud. [Guía de secretos](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
 
-**Estado de publicación** — Versión inicial preparada para Community Cloud. El modelo de predicción y Supabase siguen pendientes para la versión final de F6B.
+**Estado de publicación** — La integración del modelo está disponible en local. El despliegue de esta versión y la integración de Supabase siguen pendientes.
 
 ### Registro de resultados
 
 | Indicador | Unidad | Estado |
 | --- | --- | --- |
-| Mediana del tiempo de predicción | ms | Pendiente del modelo integrado |
-| Percentil 95 del tiempo de predicción | ms | Pendiente del modelo integrado |
+| Mediana del tiempo de predicción | ms | Pendiente de medición local |
+| Percentil 95 del tiempo de predicción | ms | Pendiente de medición local |
 | Mediana del tiempo de respuesta de la app publicada | ms | Pendiente del despliegue |
-| Tamaño de `modelo.joblib` | bytes | Pendiente del archivo del equipo |
+| Tamaño de `modelo_final.joblib` | bytes | 47 605 970 |
 | Preguntas de prueba del chatbot | cantidad | Pendiente de la evaluación |
 | Respuestas correctas | % del total | Pendiente de la evaluación |
 | Derivaciones correctas | % del total | Pendiente de la evaluación |
@@ -71,7 +94,7 @@ Cuando se integren el modelo y los servicios externos, `models/` puede alojar el
 
 **Respuesta de la app publicada.** Usa como operación de referencia el envío de una predicción. En un navegador, cronometra desde el clic en el botón de envío hasta que se vea el resultado de ese envío. Repite en la URL publicada con un conjunto fijo de casos y calcula la mediana de las duraciones en milisegundos de los intentos completados. Registra el navegador, las condiciones de red y cuántos intentos finalizaron o fallaron. Si mides el primer arranque tras un periodo de inactividad, regístralo por separado de las interacciones con la app activa.
 
-**Tamaño del modelo.** En PowerShell, ejecuta `(Get-Item -LiteralPath '.\models\modelo.joblib').Length`, ajustando la ruta al archivo realmente desplegado. Registra el tamaño en bytes y la versión o SHA-256 del artefacto.
+**Tamaño del modelo.** En PowerShell, ejecuta `(Get-Item -LiteralPath '.\models\modelo_final.joblib').Length`, ajustando la ruta al archivo realmente desplegado. Registra el tamaño en bytes y la versión o SHA-256 del artefacto.
 
 **Evaluación del chatbot.** Antes de probar, prepara y etiqueta preguntas textuales, reformulaciones, preguntas fuera de cobertura que compartan palabras con las FAQ y casos ambiguos. Para cada caso, indica la respuesta aprobada esperada de `data/faq.csv` o la derivación esperada. Usa un grupo de preguntas para comparar umbrales, empezando por `0.30`, y reserva otro para evaluar el umbral elegido. Registra por caso el ID, la pregunta, el resultado esperado, la salida observada, el umbral aplicado y una de estas categorías.
 

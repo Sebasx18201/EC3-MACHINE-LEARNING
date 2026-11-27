@@ -4,8 +4,8 @@ import streamlit as st
 def inicio():
     st.title("ActiveFit")
     st.write(
-        "El proyecto integrará la predicción del riesgo de abandono "
-        "y un chatbot de preguntas frecuentes para socios."
+        "ActiveFit permite evaluar el riesgo de abandono "
+        "y consultar preguntas frecuentes de los socios."
     )
 
 

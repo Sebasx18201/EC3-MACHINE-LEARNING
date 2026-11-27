@@ -1,0 +1,25 @@
+{
+  "modelo": "RandomForestClassifier(n_estimators=200, random_state=42)",
+  "variables": [
+    "Age",
+    "EnrollmentDuration",
+    "LifetimeValue",
+    "AverageFrequency",
+    "RealNumberOfVisits",
+    "NumberOfActivities",
+    "NumberOfRenewals",
+    "Gender"
+  ],
+  "umbral": 0.66,
+  "regla": "predict_proba[:, 1] >= umbral  ->  riesgo de abandono alto",
+  "metricas_examen": {
+    "recall": 0.899,
+    "precision": 0.93,
+    "balanced_accuracy": 0.814,
+    "auc_roc": 0.918,
+    "alertados_pct": 77.5,
+    "FN": 241,
+    "FP": 162
+  },
+  "sklearn": "1.9.1"
+}

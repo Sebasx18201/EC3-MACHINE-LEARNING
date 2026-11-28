@@ -59,7 +59,7 @@ def responder(pregunta, faq):
                 "consulta": pregunta,
                 "faq": [{"id": id_faq, **entrada} for id_faq, entrada in faq.items()],
             },
-            timeout=(3.05, 25),
+            timeout=(3.05, 40),
             allow_redirects=False,
         )
         if respuesta.status_code != 200:

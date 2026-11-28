@@ -1,9 +1,12 @@
 import json
 from pathlib import Path
 from pickle import UnpicklingError
+from urllib.parse import urlsplit
+from uuid import uuid4
 
 import joblib
 import pandas as pd
+import requests
 import sklearn
 import streamlit as st
 
@@ -45,6 +48,32 @@ def cargar_modelo():
     return modelo, umbral, generos
 
 
+def guardar_prediccion(id_prediccion: str, nivel_alerta: str) -> None:
+    url = st.secrets["SUPABASE_URL"].strip().rstrip("/")
+    clave = st.secrets["SUPABASE_SECRET_KEY"].strip()
+    origen = urlsplit(url)
+    if (
+        origen.scheme != "https"
+        or not origen.hostname
+        or origen.username is not None
+        or origen.path
+        or origen.query
+        or origen.fragment
+        or not clave.startswith("sb_secret_")
+    ):
+        raise ValueError("Configuración de Supabase inválida.")
+
+    respuesta = requests.post(
+        f"{url}/rest/v1/predicciones",
+        headers={"apikey": clave, "Prefer": "return=minimal"},
+        json={"id": id_prediccion, "nivel_alerta": nivel_alerta},
+        timeout=(3.05, 5),
+        allow_redirects=False,
+    )
+    if respuesta.status_code != 201:
+        raise requests.RequestException("Supabase no confirmó la inserción.")
+
+
 st.title("Predicción")
 
 try:
@@ -73,7 +102,18 @@ if enviado:
     else:
         entrada = pd.DataFrame([datos], columns=VARIABLES)
         probabilidad_abandono = modelo.predict_proba(entrada)[0, 1]
-        if probabilidad_abandono >= umbral:
+        nivel_alerta = "alto" if probabilidad_abandono >= umbral else "sin_alerta"
+        if nivel_alerta == "alto":
             st.warning("Riesgo de abandono alto.")
         else:
             st.info("No se activa la alerta de abandono.")
+
+        id_prediccion = str(uuid4())
+        try:
+            guardar_prediccion(id_prediccion, nivel_alerta)
+        except (FileNotFoundError, KeyError, ValueError, AttributeError):
+            st.info("Configura Streamlit Secrets para guardar las predicciones en Supabase.")
+        except requests.RequestException:
+            st.warning(f"No se pudo confirmar el guardado en Supabase. ID {id_prediccion}.")
+        else:
+            st.success(f"Predicción guardada en Supabase. ID {id_prediccion}.")

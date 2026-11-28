@@ -57,12 +57,22 @@ La página carga el pipeline de `models/modelo_final.joblib` y el umbral de `mod
 
 El script lee el CSV con `sep=";"`. El CSV queda fuera de Git y la app funciona con los dos artefactos exportados. [Descripción original del dataset](https://doi.org/10.1016/j.dib.2021.107054)
 
-## Integraciones pendientes
+## Registrar predicciones en Supabase
 
-- **Supabase.** Definir qué información se guardará, para qué se usará y qué roles podrán acceder a ella. Mantener activas las políticas de seguridad y comenzar a guardar información solo después de acordar los datos y las reglas de acceso.
-- **Credenciales.** Cuando se habiliten las integraciones, leer las claves desde `st.secrets` o variables de entorno. Mantener las credenciales fuera de Git.
+Cuando envías un formulario completo, la app calcula el resultado y registra una fila con un ID generado para esa predicción y su nivel de alerta. Supabase asigna la fecha. Los valores posibles del nivel son `alto` y `sin_alerta`. La app envía únicamente `id` y `nivel_alerta`. Los campos del formulario, la probabilidad y los datos de contacto quedan fuera.
 
-Cuando se integren los servicios externos, `integrations/` puede alojar el código de conexión.
+1. En **SQL Editor** de tu proyecto de Supabase, abre y ejecuta el contenido de [supabase/predicciones.sql](supabase/predicciones.sql) una vez para crear `public.predicciones`. La tabla activa RLS, restringe el acceso de `anon` y `authenticated` y concede `INSERT` a `service_role`. La clave secreta usa `service_role` desde el servidor de Streamlit y ese rol omite RLS. [Claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
+2. Copia la **Project URL** desde **Connect** y una **Secret key** desde **Settings → API Keys** de ese mismo proyecto. En Streamlit Community Cloud, abre **App settings → Secrets**. Para ejecución local, usa `.streamlit/secrets.toml`, excluido de Git. Guarda estos dos valores en formato TOML y reemplaza los marcadores con los valores de tu proyecto. [Secretos en Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+
+~~~toml
+SUPABASE_URL = "https://<referencia-del-proyecto>.supabase.co"
+SUPABASE_SECRET_KEY = "<clave secreta del proyecto que empieza por sb_secret_>"
+~~~
+
+3. Abre **Predicción**, completa el formulario con datos de prueba y pulsa **Evaluar riesgo de abandono**. Cuando Supabase confirma la inserción, la app muestra **Predicción guardada en Supabase** y el ID del registro.
+4. En Supabase, abre **Table Editor → public → predicciones** y busca ese ID. Comprueba que `creado_en` corresponde a la prueba y que `nivel_alerta` es `alto` si la app mostró riesgo alto o `sin_alerta` si no activó la alerta.
+
+Si la app avisa que faltan los secretos, puede seguir calculando la predicción. Si informa que no pudo confirmar el guardado, puedes buscar el ID que muestra antes de volver a enviar el formulario.
 
 
 ## Publicación y mediciones F6B
@@ -71,9 +81,9 @@ Cuando se integren los servicios externos, `integrations/` puede alojar el códi
 
 1. Incorpora la versión que quieres publicar a la rama de despliegue del [repositorio EC3-MACHINE-LEARNING](https://github.com/Sebasx18201/EC3-MACHINE-LEARNING). Incluye `requirements.txt`, `data/faq.csv`, `models/modelo_final.joblib` y `models/config_modelo.json` junto con el código de la app.
 2. En [Streamlit Community Cloud](https://share.streamlit.io/), conecta GitHub y crea una sola app. Selecciona el repositorio `Sebasx18201/EC3-MACHINE-LEARNING`, la rama que contiene la versión a desplegar y `streamlit_app.py` como archivo de entrada. Ese archivo reúne Inicio, Predicción y Preguntas frecuentes en la misma app. [Guía de despliegue](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
-3. Verifica que las tres páginas abran y prueba una predicción, una respuesta aprobada y una derivación del chatbot. Registra la URL publicada y el commit desplegado. Cuando se integre Supabase, configura las credenciales que correspondan en **Secrets** de Community Cloud. [Guía de secretos](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+3. Verifica que las tres páginas abran y prueba una predicción, una respuesta aprobada y una derivación del chatbot. Registra la URL publicada y el commit desplegado. Para activar el registro de predicciones, crea la tabla en Supabase y configura sus valores en **Secrets** de Community Cloud. [Guía de secretos](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
 
-**Estado de publicación** — La integración del modelo está disponible en local. El despliegue de esta versión y la integración de Supabase siguen pendientes.
+**Estado de publicación** — El código de registro está disponible en local. Para habilitarlo en la app publicada, despliega el cambio, crea la tabla y configura los secretos.
 
 ### Registro de resultados
 
